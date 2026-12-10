@@ -1,0 +1,75 @@
+localhost:19160 {
+	cache /api/* {
+		max_size 10MiB
+		max_entries 42
+		default_ttl 5s
+		vary X-User-ID Cookie
+	}
+	reverse_proxy 127.0.0.1:29999
+}
+----------
+{
+	"apps": {
+		"http": {
+			"servers": {
+				"srv0": {
+					"listen": [
+						":19160"
+					],
+					"routes": [
+						{
+							"match": [
+								{
+									"host": [
+										"localhost"
+									]
+								}
+							],
+							"handle": [
+								{
+									"handler": "subroute",
+									"routes": [
+										{
+											"handle": [
+												{
+													"default_ttl": 5000000000,
+													"handler": "cache",
+													"max_entries": 42,
+													"max_size": 10485760,
+													"vary": [
+														"X-User-ID",
+														"Cookie"
+													]
+												}
+											],
+											"match": [
+												{
+													"path": [
+														"/api/*"
+													]
+												}
+											]
+										},
+										{
+											"handle": [
+												{
+													"handler": "reverse_proxy",
+													"upstreams": [
+														{
+															"dial": "127.0.0.1:29999"
+														}
+													]
+												}
+											]
+										}
+									]
+								}
+							],
+							"terminal": true
+						}
+					]
+				}
+			}
+		}
+	}
+}
