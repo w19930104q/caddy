@@ -33,6 +33,12 @@ func parseCaddyfile(h httpcaddyfile.Helper) (caddyhttp.MiddlewareHandler, error)
 	// configuration should be in a block
 	for h.NextBlock(0) {
 		switch h.Val() {
+		case "decompress":
+			if h.NextArg() {
+				return nil, h.ArgErr()
+			}
+			rb.Decompress = true
+
 		case "max_size":
 			var sizeStr string
 			if !h.AllArgs(&sizeStr) {

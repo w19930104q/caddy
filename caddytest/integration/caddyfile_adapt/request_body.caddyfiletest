@@ -1,6 +1,7 @@
 localhost
 
 request_body {
+	decompress
 	max_size 1MB
 }
 ----------
@@ -28,6 +29,7 @@ request_body {
 										{
 											"handle": [
 												{
+													"decompress": true,
 													"handler": "request_body",
 													"max_size": 1000000
 												}
