@@ -1,0 +1,86 @@
+localhost:19080 {
+	access_control {
+		default deny
+		deny_status 403
+		rule allow {
+			name internal-and-partners
+			source private_ranges 203.0.113.10 198.51.100.20
+			path /internal/*
+			method GET POST
+		}
+		deny {
+			path /internal/*
+		}
+	}
+	respond "internal API"
+}
+----------
+{
+	"apps": {
+		"http": {
+			"servers": {
+				"srv0": {
+					"listen": [
+						":19080"
+					],
+					"routes": [
+						{
+							"match": [
+								{
+									"host": [
+										"localhost"
+									]
+								}
+							],
+							"handle": [
+								{
+									"handler": "subroute",
+									"routes": [
+										{
+											"handle": [
+												{
+													"default_policy": "deny",
+													"deny_status_code": 403,
+													"handler": "access_control",
+													"rules": [
+														{
+															"action": "allow",
+															"methods": [
+																"GET",
+																"POST"
+															],
+															"name": "internal-and-partners",
+															"paths": [
+																"/internal/*"
+															],
+															"sources": [
+																"private_ranges",
+																"203.0.113.10",
+																"198.51.100.20"
+															]
+														},
+														{
+															"action": "deny",
+															"paths": [
+																"/internal/*"
+															]
+														}
+													]
+												},
+												{
+													"body": "internal API",
+													"handler": "static_response"
+												}
+											]
+										}
+									]
+								}
+							],
+							"terminal": true
+						}
+					]
+				}
+			}
+		}
+	}
+}
