@@ -33,6 +33,7 @@ import (
 	"github.com/caddyserver/caddy/v2/caddyconfig/caddyfile"
 	"github.com/caddyserver/caddy/v2/modules/caddyhttp"
 	"github.com/caddyserver/caddy/v2/modules/caddytls"
+	"github.com/caddyserver/caddy/v2/modules/logging"
 )
 
 func init() {
@@ -1124,6 +1125,20 @@ func parseLogHelper(h Helper, globalLogNames map[string]struct{}) ([]ConfigValue
 				return nil, h.Errf("module %s (%T) is not a zapcore.Core", moduleID, unm)
 			}
 			cl.CoreRaw = caddyconfig.JSONModuleObject(core, "module", moduleName, h.warnings)
+
+		case "redact":
+			if err := assertUnique(h.Val()); err != nil {
+				return nil, err
+			}
+			cfg, err := logging.ParseRedactionCaddyfile(h.Dispenser.NewFromNextSegment())
+			if err != nil {
+				return nil, err
+			}
+			redaction, err := logging.NewRedactionCore(cfg, nil)
+			if err != nil {
+				return nil, err
+			}
+			cl.RedactionRaw = caddyconfig.JSONModuleObject(redaction, "module", "redaction", h.warnings)
 
 		case "format":
 			if err := assertUnique(h.Val()); err != nil {

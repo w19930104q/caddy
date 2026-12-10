@@ -81,6 +81,22 @@ func TestLogDirectiveSyntax(t *testing.T) {
 			input: `:8080 {
 				log {
 					output stdout
+					redact {
+						mask ***
+						field request>uri
+						query password token
+						header Authorization
+					}
+				}
+			}
+			`,
+			output:      `{"logging":{"logs":{"default":{"exclude":["http.log.access.log0"]},"log0":{"writer":{"output":"stdout"},"redaction":{"fields":["request\u003euri"],"headers":["Authorization"],"mask":"***","module":"redaction","query_parameters":["password","token"]},"include":["http.log.access.log0"]}}},"apps":{"http":{"servers":{"srv0":{"listen":[":8080"],"logs":{"default_logger_name":"log0"}}}}}}`,
+			expectError: false,
+		},
+		{
+			input: `:8080 {
+				log {
+					output stdout
 					output file foo.log
 				}
 			}

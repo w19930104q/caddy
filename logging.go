@@ -382,6 +382,10 @@ type BaseLog struct {
 	// log entry metadata and fields for further processing.
 	CoreRaw json.RawMessage `json:"core,omitempty" caddy:"namespace=caddy.logging.cores inline_key=module"`
 
+	// RedactionRaw is a log core that masks fields before entries reach
+	// sampling, encoders, other cores, or writers.
+	RedactionRaw json.RawMessage `json:"redaction,omitempty" caddy:"namespace=caddy.logging.cores inline_key=module"`
+
 	// Level is the minimum level to emit, and is inclusive.
 	// Possible levels: DEBUG, INFO, WARN, ERROR, PANIC, and FATAL
 	Level string `json:"level,omitempty"`
@@ -462,9 +466,31 @@ func (cl *BaseLog) provisionCommon(ctx Context, logging *Logging) error {
 			return fmt.Errorf("loading log core module: %v", err)
 		}
 		core := mod.(zapcore.Core)
-		cl.core = zapcore.NewTee(cl.core, core)
+		if wrapper, ok := core.(logCoreWrapper); ok {
+			cl.core = wrapper.WrapLogCore(cl.core)
+		} else {
+			cl.core = zapcore.NewTee(cl.core, core)
+		}
+	}
+	if cl.RedactionRaw != nil {
+		mod, err := ctx.LoadModule(cl, "RedactionRaw")
+		if err != nil {
+			return fmt.Errorf("loading log redaction core module: %v", err)
+		}
+		core := mod.(zapcore.Core)
+		if wrapper, ok := core.(logCoreWrapper); ok {
+			cl.core = wrapper.WrapLogCore(cl.core)
+		} else {
+			cl.core = zapcore.NewTee(cl.core, core)
+		}
 	}
 	return nil
+}
+
+// logCoreWrapper is implemented by logging core modules that need to sit
+// around the core built from the encoder, writer, and sampling options.
+type logCoreWrapper interface {
+	WrapLogCore(zapcore.Core) zapcore.Core
 }
 
 func (cl *BaseLog) buildCore() {
