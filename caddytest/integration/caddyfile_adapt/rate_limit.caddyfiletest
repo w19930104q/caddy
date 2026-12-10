@@ -1,0 +1,70 @@
+localhost:19080 {
+	rate_limit /api/* {
+		limit 100
+		window 1m
+		key header X-API-Key
+		max_keys 10000
+		idle_ttl 10m
+	}
+	respond "ok"
+}
+----------
+{
+	"apps": {
+		"http": {
+			"servers": {
+				"srv0": {
+					"listen": [
+						":19080"
+					],
+					"routes": [
+						{
+							"match": [
+								{
+									"host": [
+										"localhost"
+									]
+								}
+							],
+							"handle": [
+								{
+									"handler": "subroute",
+									"routes": [
+										{
+											"handle": [
+												{
+													"handler": "rate_limit",
+													"idle_ttl": 600000000000,
+													"key": "header:X-API-Key",
+													"limit": 100,
+													"max_keys": 10000,
+													"window": 60000000000
+												}
+											],
+											"match": [
+												{
+													"path": [
+														"/api/*"
+													]
+												}
+											]
+										},
+										{
+											"handle": [
+												{
+													"body": "ok",
+													"handler": "static_response"
+												}
+											]
+										}
+									]
+								}
+							],
+							"terminal": true
+						}
+					]
+				}
+			}
+		}
+	}
+}
